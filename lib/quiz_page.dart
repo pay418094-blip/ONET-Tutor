@@ -1,321 +1,189 @@
-
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 
+/// หน้าทำข้อสอบแบบจับเวลา
+/// - [extraQuestions] คือข้อสอบจากคลังของแอป (ตัวอย่าง + ที่แอดมินเพิ่ม)
+///   รูปแบบ: {'question','answers','correct','explanation'}
+/// - [onFinish] ถูกเรียกครั้งเดียวเมื่อสอบจบ เพื่อบันทึกประวัติ/สถิติ
 class QuizPage extends StatefulWidget {
   final String level;
   final String subject;
+  final List<Map<String, dynamic>> extraQuestions;
+  final Future<void> Function(Map<String, dynamic>)? onFinish;
 
   const QuizPage({
     super.key,
     required this.level,
     required this.subject,
+    this.extraQuestions = const [],
+    this.onFinish,
   });
 
   @override
   State<QuizPage> createState() => _QuizPageState();
 }
 
+Map<String, dynamic> _q(String q, List<String> a, int c, String e) =>
+    {'question': q, 'answers': a, 'correct': c, 'explanation': e};
+
+final Map<String, Map<String, List<Map<String, dynamic>>>> _builtIn = {
+  'ป.6': {
+    'ภาษาไทย': [
+      _q('ข้อใดเป็นคำกริยา', ['บ้าน', 'วิ่ง', 'สวย', 'โต๊ะ'], 1,
+          'วิ่ง เป็นคำกริยาแสดงการกระทำ'),
+      _q('ข้อใดเป็นคำตรงข้ามกับคำว่า ขยัน',
+          ['อดทน', 'เกียจคร้าน', 'ตั้งใจ', 'พยายาม'], 1,
+          'ขยันมีความหมายตรงข้ามกับเกียจคร้าน'),
+      _q('ข้อใดเป็นคำนาม', ['เดิน', 'โรงเรียน', 'รวดเร็ว', 'สวยงาม'], 1,
+          'โรงเรียนเป็นคำนาม'),
+    ],
+    'คณิตศาสตร์': [
+      _q('12 × 8 มีค่าเท่ากับเท่าใด', ['86', '94', '96', '108'], 2,
+          '12 × 8 = 96'),
+      _q('1/2 เท่ากับทศนิยมข้อใด', ['0.25', '0.5', '0.75', '1.5'], 1,
+          '1 ÷ 2 = 0.5'),
+      _q('พื้นที่สี่เหลี่ยมจัตุรัสด้านละ 5 ซม. เท่ากับเท่าใด',
+          ['10', '20', '25', '30'], 2,
+          'พื้นที่ = 5 × 5 = 25 ตารางเซนติเมตร'),
+    ],
+    'วิทยาศาสตร์': [
+      _q('พืชสร้างอาหารด้วยกระบวนการใด',
+          ['การหายใจ', 'การสังเคราะห์ด้วยแสง', 'การย่อยอาหาร', 'การคายน้ำ'],
+          1, 'พืชใช้พลังงานแสงในการสร้างอาหาร'),
+      _q('อวัยวะใดทำหน้าที่สูบฉีดเลือด', ['ปอด', 'ตับ', 'หัวใจ', 'ไต'], 2,
+          'หัวใจสูบฉีดเลือดไปทั่วร่างกาย'),
+      _q('โลกโคจรรอบสิ่งใด',
+          ['ดวงจันทร์', 'ดวงอาทิตย์', 'ดาวอังคาร', 'ดาวศุกร์'], 1,
+          'โลกโคจรรอบดวงอาทิตย์'),
+    ],
+    'ภาษาอังกฤษ': [
+      _q('คำว่า Apple หมายถึงอะไร', ['กล้วย', 'ส้ม', 'แอปเปิล', 'มะม่วง'], 2,
+          'Apple หมายถึง แอปเปิล'),
+      _q('I ___ a student.', ['am', 'is', 'are', 'be'], 0,
+          'ใช้ am กับประธาน I'),
+      _q('What is the opposite of hot?', ['Warm', 'Cold', 'Big', 'Fast'], 1,
+          'Cold หมายถึงเย็น ตรงข้ามกับ hot'),
+    ],
+  },
+  'ม.3': {
+    'ภาษาไทย': [
+      _q('ข้อใดเป็นประโยคความซ้อน', [
+        'ฉันกินข้าว',
+        'พ่ออ่านหนังสือ',
+        'ฉันชอบคนที่มีความรับผิดชอบ',
+        'น้องวิ่งเร็ว'
+      ], 2, 'มีประโยคย่อยทำหน้าที่ขยายคำว่า คน'),
+      _q('ข้อใดเป็นคำราชาศัพท์ของคำว่า กิน',
+          ['รับประทาน', 'เสวย', 'บริโภค', 'ฉัน'], 1,
+          'เสวยเป็นคำราชาศัพท์ของคำว่ากิน'),
+      _q('ข้อใดเป็นคำไวพจน์ของคำว่า พระอาทิตย์',
+          ['จันทรา', 'สุริยา', 'วารี', 'นภา'], 1,
+          'สุริยาเป็นคำไวพจน์ของพระอาทิตย์'),
+    ],
+    'คณิตศาสตร์': [
+      _q('ถ้า 2x + 6 = 16 แล้ว x เท่ากับเท่าใด', ['3', '4', '5', '6'], 2,
+          '2x = 10 ดังนั้น x = 5'),
+      _q('พื้นที่สามเหลี่ยมฐาน 10 สูง 6 เท่ากับเท่าใด',
+          ['20', '30', '40', '60'], 1, '1/2 × 10 × 6 = 30'),
+      _q('ผลบวกของมุมภายในสามเหลี่ยมเท่ากับกี่องศา',
+          ['90', '180', '270', '360'], 1,
+          'มุมภายในสามเหลี่ยมรวมกัน 180 องศา'),
+    ],
+    'วิทยาศาสตร์': [
+      _q('หน่วยพื้นฐานของสิ่งมีชีวิตคืออะไร',
+          ['เนื้อเยื่อ', 'อวัยวะ', 'เซลล์', 'ระบบอวัยวะ'], 2,
+          'เซลล์เป็นหน่วยพื้นฐานของสิ่งมีชีวิต'),
+      _q('แรงมีหน่วยเป็นอะไรในระบบ SI', ['จูล', 'วัตต์', 'นิวตัน', 'เมตร'], 2,
+          'แรงมีหน่วยเป็นนิวตัน (N)'),
+      _q('สารที่มีค่า pH ต่ำกว่า 7 เป็นสารประเภทใด',
+          ['กรด', 'เบส', 'กลาง', 'เกลือเท่านั้น'], 0,
+          'สารที่มี pH ต่ำกว่า 7 เป็นกรด'),
+    ],
+    'ภาษาอังกฤษ': [
+      _q('She ___ to school every day.', ['go', 'goes', 'going', 'gone'], 1,
+          'ประธาน She ใช้กริยาเติม s ใน Present Simple'),
+      _q('What is the opposite of expensive?',
+          ['Cheap', 'Beautiful', 'Difficult', 'Large'], 0,
+          'Cheap หมายถึงราคาถูก'),
+      _q('They ___ playing football now.', ['is', 'am', 'are', 'be'], 2,
+          'ใช้ are กับประธาน They'),
+    ],
+  },
+  'ม.6': {
+    'ภาษาไทย': [
+      _q('ข้อใดเป็นลักษณะของภาพพจน์อุปมา', [
+        'เปรียบเทียบโดยใช้คำเชื่อม',
+        'กล่าวเกินจริง',
+        'เลียนเสียงธรรมชาติ',
+        'กล่าวแทนสิ่งหนึ่งด้วยอีกสิ่งหนึ่ง'
+      ], 0, 'อุปมาใช้คำเชื่อม เช่น เหมือน ดุจ ราวกับ'),
+      _q('จุดมุ่งหมายของบทความโน้มน้าวคืออะไร', [
+        'เล่าเหตุการณ์',
+        'ให้ผู้อ่านคล้อยตาม',
+        'บรรยายสถานที่',
+        'อธิบายขั้นตอน'
+      ], 1, 'บทความโน้มน้าวมุ่งให้ผู้อ่านคล้อยตาม'),
+      _q('ข้อใดเป็นการใช้ภาษาเชิงอุปมา', [
+        'เขาวิ่งเร็วมาก',
+        'เธอสวยเหมือนดอกไม้',
+        'ฉันอ่านหนังสือ',
+        'ฝนตกหนัก'
+      ], 1, 'มีคำว่า เหมือน ใช้เปรียบเทียบ'),
+    ],
+    'คณิตศาสตร์': [
+      _q('อนุพันธ์ของ f(x) = x² คืออะไร', ['x', '2x', 'x³', '2'], 1,
+          'อนุพันธ์ของ x² คือ 2x'),
+      _q('ค่าเฉลี่ยของ 2, 4, 6, 8, 10 คือเท่าใด', ['5', '6', '7', '8'], 1,
+          'ผลรวม 30 หารด้วย 5 เท่ากับ 6'),
+      _q('ถ้า log₁₀ 100 = x แล้ว x เท่ากับเท่าใด', ['1', '2', '10', '100'], 1,
+          '10 ยกกำลัง 2 เท่ากับ 100'),
+    ],
+    'วิทยาศาสตร์': [
+      _q('กฎการเคลื่อนที่ข้อที่ 2 ของนิวตันคือข้อใด',
+          ['F = ma', 'E = mc²', 'V = IR', 'P = IV'], 0,
+          'แรงลัพธ์เท่ากับมวลคูณความเร่ง'),
+      _q('หน่วยของพลังงานในระบบ SI คืออะไร',
+          ['วัตต์', 'จูล', 'นิวตัน', 'แอมแปร์'], 1,
+          'พลังงานมีหน่วยเป็นจูล (J)'),
+      _q('DNA ทำหน้าที่สำคัญอย่างไร', [
+        'ย่อยอาหาร',
+        'เก็บข้อมูลทางพันธุกรรม',
+        'ลำเลียงออกซิเจน',
+        'สร้างพลังงานโดยตรง'
+      ], 1, 'DNA เก็บข้อมูลทางพันธุกรรมของสิ่งมีชีวิต'),
+    ],
+    'ภาษาอังกฤษ': [
+      _q('If I ___ rich, I would travel around the world.',
+          ['am', 'was', 'were', 'be'], 2, 'ประโยคสมมติแบบที่ 2 ใช้ were'),
+      _q('Choose the correct passive voice: They built this house.', [
+        'This house built them.',
+        'This house was built by them.',
+        'This house is build.',
+        'This house has build.'
+      ], 1, 'Past Simple Passive ใช้ was/were + V3'),
+      _q('What does "environment" mean?',
+          ['สิ่งแวดล้อม', 'เศรษฐกิจ', 'การศึกษา', 'วัฒนธรรม'], 0,
+          'Environment หมายถึงสิ่งแวดล้อม'),
+    ],
+  },
+};
+
 class _QuizPageState extends State<QuizPage> {
+  static const int _totalSeconds = 1200;
+
   int currentQuestion = 0;
   int score = 0;
-  int remainingSeconds = 1200;
+  int remainingSeconds = _totalSeconds;
 
   int? selectedAnswer;
   bool answered = false;
   bool finished = false;
+  bool _reported = false;
 
   Timer? timer;
 
   late List<Map<String, dynamic>> questions;
-
-  final Map<String, Map<String, List<Map<String, dynamic>>>>
-      questionDatabase = {
-    'ป.6': {
-      'ภาษาไทย': [
-        {
-          'question': 'ข้อใดเป็นคำกริยา',
-          'answers': ['บ้าน', 'วิ่ง', 'สวย', 'โต๊ะ'],
-          'correct': 1,
-          'explanation': 'วิ่ง เป็นคำกริยาแสดงการกระทำ',
-        },
-        {
-          'question': 'ข้อใดเป็นคำตรงข้ามกับคำว่า ขยัน',
-          'answers': ['อดทน', 'เกียจคร้าน', 'ตั้งใจ', 'พยายาม'],
-          'correct': 1,
-          'explanation': 'ขยันมีความหมายตรงข้ามกับเกียจคร้าน',
-        },
-        {
-          'question': 'ข้อใดเป็นคำนาม',
-          'answers': ['เดิน', 'โรงเรียน', 'รวดเร็ว', 'สวยงาม'],
-          'correct': 1,
-          'explanation': 'โรงเรียนเป็นคำนาม',
-        },
-      ],
-      'คณิตศาสตร์': [
-        {
-          'question': '12 × 8 มีค่าเท่ากับเท่าใด',
-          'answers': ['86', '94', '96', '108'],
-          'correct': 2,
-          'explanation': '12 × 8 = 96',
-        },
-        {
-          'question': '1/2 เท่ากับทศนิยมข้อใด',
-          'answers': ['0.25', '0.5', '0.75', '1.5'],
-          'correct': 1,
-          'explanation': '1 ÷ 2 = 0.5',
-        },
-        {
-          'question': 'พื้นที่สี่เหลี่ยมจัตุรัสด้านละ 5 ซม. เท่ากับเท่าใด',
-          'answers': ['10', '20', '25', '30'],
-          'correct': 2,
-          'explanation': 'พื้นที่ = 5 × 5 = 25 ตารางเซนติเมตร',
-        },
-      ],
-      'วิทยาศาสตร์': [
-        {
-          'question': 'พืชสร้างอาหารด้วยกระบวนการใด',
-          'answers': [
-            'การหายใจ',
-            'การสังเคราะห์ด้วยแสง',
-            'การย่อยอาหาร',
-            'การคายน้ำ',
-          ],
-          'correct': 1,
-          'explanation': 'พืชใช้พลังงานแสงในการสร้างอาหาร',
-        },
-        {
-          'question': 'อวัยวะใดทำหน้าที่สูบฉีดเลือด',
-          'answers': ['ปอด', 'ตับ', 'หัวใจ', 'ไต'],
-          'correct': 2,
-          'explanation': 'หัวใจสูบฉีดเลือดไปทั่วร่างกาย',
-        },
-        {
-          'question': 'โลกโคจรรอบสิ่งใด',
-          'answers': ['ดวงจันทร์', 'ดวงอาทิตย์', 'ดาวอังคาร', 'ดาวศุกร์'],
-          'correct': 1,
-          'explanation': 'โลกโคจรรอบดวงอาทิตย์',
-        },
-      ],
-      'ภาษาอังกฤษ': [
-        {
-          'question': 'คำว่า Apple หมายถึงอะไร',
-          'answers': ['กล้วย', 'ส้ม', 'แอปเปิล', 'มะม่วง'],
-          'correct': 2,
-          'explanation': 'Apple หมายถึง แอปเปิล',
-        },
-        {
-          'question': 'I ___ a student.',
-          'answers': ['am', 'is', 'are', 'be'],
-          'correct': 0,
-          'explanation': 'ใช้ am กับประธาน I',
-        },
-        {
-          'question': 'What is the opposite of hot?',
-          'answers': ['Warm', 'Cold', 'Big', 'Fast'],
-          'correct': 1,
-          'explanation': 'Cold หมายถึงเย็น ตรงข้ามกับ hot',
-        },
-      ],
-    },
-
-    'ม.3': {
-      'ภาษาไทย': [
-        {
-          'question': 'ข้อใดเป็นประโยคความซ้อน',
-          'answers': [
-            'ฉันกินข้าว',
-            'พ่ออ่านหนังสือ',
-            'ฉันชอบคนที่มีความรับผิดชอบ',
-            'น้องวิ่งเร็ว',
-          ],
-          'correct': 2,
-          'explanation': 'มีประโยคย่อยทำหน้าที่ขยายคำว่า คน',
-        },
-        {
-          'question': 'ข้อใดเป็นคำราชาศัพท์ของคำว่า กิน',
-          'answers': ['รับประทาน', 'เสวย', 'บริโภค', 'ฉัน'],
-          'correct': 1,
-          'explanation': 'เสวยเป็นคำราชาศัพท์ของคำว่ากิน',
-        },
-        {
-          'question': 'ข้อใดเป็นคำไวพจน์ของคำว่า พระอาทิตย์',
-          'answers': ['จันทรา', 'สุริยา', 'วารี', 'นภา'],
-          'correct': 1,
-          'explanation': 'สุริยาเป็นคำไวพจน์ของพระอาทิตย์',
-        },
-      ],
-      'คณิตศาสตร์': [
-        {
-          'question': 'ถ้า 2x + 6 = 16 แล้ว x เท่ากับเท่าใด',
-          'answers': ['3', '4', '5', '6'],
-          'correct': 2,
-          'explanation': '2x = 10 ดังนั้น x = 5',
-        },
-        {
-          'question': 'พื้นที่สามเหลี่ยมฐาน 10 สูง 6 เท่ากับเท่าใด',
-          'answers': ['20', '30', '40', '60'],
-          'correct': 1,
-          'explanation': '1/2 × 10 × 6 = 30',
-        },
-        {
-          'question': 'ผลบวกของมุมภายในสามเหลี่ยมเท่ากับกี่องศา',
-          'answers': ['90', '180', '270', '360'],
-          'correct': 1,
-          'explanation': 'มุมภายในสามเหลี่ยมรวมกัน 180 องศา',
-        },
-      ],
-      'วิทยาศาสตร์': [
-        {
-          'question': 'หน่วยพื้นฐานของสิ่งมีชีวิตคืออะไร',
-          'answers': ['เนื้อเยื่อ', 'อวัยวะ', 'เซลล์', 'ระบบอวัยวะ'],
-          'correct': 2,
-          'explanation': 'เซลล์เป็นหน่วยพื้นฐานของสิ่งมีชีวิต',
-        },
-        {
-          'question': 'แรงมีหน่วยเป็นอะไรในระบบ SI',
-          'answers': ['จูล', 'วัตต์', 'นิวตัน', 'เมตร'],
-          'correct': 2,
-          'explanation': 'แรงมีหน่วยเป็นนิวตัน (N)',
-        },
-        {
-          'question': 'สารที่มีค่า pH ต่ำกว่า 7 เป็นสารประเภทใด',
-          'answers': ['กรด', 'เบส', 'กลาง', 'เกลือเท่านั้น'],
-          'correct': 0,
-          'explanation': 'สารที่มี pH ต่ำกว่า 7 เป็นกรด',
-        },
-      ],
-      'ภาษาอังกฤษ': [
-        {
-          'question': 'She ___ to school every day.',
-          'answers': ['go', 'goes', 'going', 'gone'],
-          'correct': 1,
-          'explanation': 'ประธาน She ใช้กริยาเติม s ใน Present Simple',
-        },
-        {
-          'question': 'What is the opposite of expensive?',
-          'answers': ['Cheap', 'Beautiful', 'Difficult', 'Large'],
-          'correct': 0,
-          'explanation': 'Cheap หมายถึงราคาถูก',
-        },
-        {
-          'question': 'They ___ playing football now.',
-          'answers': ['is', 'am', 'are', 'be'],
-          'correct': 2,
-          'explanation': 'ใช้ are กับประธาน They',
-        },
-      ],
-    },
-
-    'ม.6': {
-      'ภาษาไทย': [
-        {
-          'question': 'ข้อใดเป็นลักษณะของภาพพจน์อุปมา',
-          'answers': [
-            'เปรียบเทียบโดยใช้คำเชื่อม',
-            'กล่าวเกินจริง',
-            'เลียนเสียงธรรมชาติ',
-            'กล่าวแทนสิ่งหนึ่งด้วยอีกสิ่งหนึ่ง',
-          ],
-          'correct': 0,
-          'explanation': 'อุปมาใช้คำเชื่อม เช่น เหมือน ดุจ ราวกับ',
-        },
-        {
-          'question': 'จุดมุ่งหมายของบทความโน้มน้าวคืออะไร',
-          'answers': [
-            'เล่าเหตุการณ์',
-            'ให้ผู้อ่านคล้อยตาม',
-            'บรรยายสถานที่',
-            'อธิบายขั้นตอน',
-          ],
-          'correct': 1,
-          'explanation': 'บทความโน้มน้าวมุ่งให้ผู้อ่านคล้อยตาม',
-        },
-        {
-          'question': 'ข้อใดเป็นการใช้ภาษาเชิงอุปมา',
-          'answers': [
-            'เขาวิ่งเร็วมาก',
-            'เธอสวยเหมือนดอกไม้',
-            'ฉันอ่านหนังสือ',
-            'ฝนตกหนัก',
-          ],
-          'correct': 1,
-          'explanation': 'มีคำว่า เหมือน ใช้เปรียบเทียบ',
-        },
-      ],
-      'คณิตศาสตร์': [
-        {
-          'question': 'อนุพันธ์ของ f(x) = x² คืออะไร',
-          'answers': ['x', '2x', 'x³', '2'],
-          'correct': 1,
-          'explanation': 'อนุพันธ์ของ x² คือ 2x',
-        },
-        {
-          'question': 'ค่าเฉลี่ยของ 2, 4, 6, 8, 10 คือเท่าใด',
-          'answers': ['5', '6', '7', '8'],
-          'correct': 1,
-          'explanation': 'ผลรวม 30 หารด้วย 5 เท่ากับ 6',
-        },
-        {
-          'question': 'ถ้า log₁₀ 100 = x แล้ว x เท่ากับเท่าใด',
-          'answers': ['1', '2', '10', '100'],
-          'correct': 1,
-          'explanation': '10 ยกกำลัง 2 เท่ากับ 100',
-        },
-      ],
-      'วิทยาศาสตร์': [
-        {
-          'question': 'กฎการเคลื่อนที่ข้อที่ 2 ของนิวตันคือข้อใด',
-          'answers': ['F = ma', 'E = mc²', 'V = IR', 'P = IV'],
-          'correct': 0,
-          'explanation': 'แรงลัพธ์เท่ากับมวลคูณความเร่ง',
-        },
-        {
-          'question': 'หน่วยของพลังงานในระบบ SI คืออะไร',
-          'answers': ['วัตต์', 'จูล', 'นิวตัน', 'แอมแปร์'],
-          'correct': 1,
-          'explanation': 'พลังงานมีหน่วยเป็นจูล (J)',
-        },
-        {
-          'question': 'DNA ทำหน้าที่สำคัญอย่างไร',
-          'answers': [
-            'ย่อยอาหาร',
-            'เก็บข้อมูลทางพันธุกรรม',
-            'ลำเลียงออกซิเจน',
-            'สร้างพลังงานโดยตรง',
-          ],
-          'correct': 1,
-          'explanation': 'DNA เก็บข้อมูลทางพันธุกรรมของสิ่งมีชีวิต',
-        },
-      ],
-      'ภาษาอังกฤษ': [
-        {
-          'question': 'If I ___ rich, I would travel around the world.',
-          'answers': ['am', 'was', 'were', 'be'],
-          'correct': 2,
-          'explanation': 'ประโยคสมมติแบบที่ 2 ใช้ were',
-        },
-        {
-          'question': 'Choose the correct passive voice: They built this house.',
-          'answers': [
-            'This house built them.',
-            'This house was built by them.',
-            'This house is build.',
-            'This house has build.',
-          ],
-          'correct': 1,
-          'explanation': 'Past Simple Passive ใช้ was/were + V3',
-        },
-        {
-          'question': 'What does "environment" mean?',
-          'answers': ['สิ่งแวดล้อม', 'เศรษฐกิจ', 'การศึกษา', 'วัฒนธรรม'],
-          'correct': 0,
-          'explanation': 'Environment หมายถึงสิ่งแวดล้อม',
-        },
-      ],
-    },
-  };
 
   @override
   void initState() {
@@ -325,19 +193,33 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   void loadQuestions() {
-    final levelData = questionDatabase[widget.level];
-    final subjectData = levelData?[widget.subject];
+    final builtIn = _builtIn[widget.level]?[widget.subject] ?? [];
+    final seen = <String>{};
+    final merged = <Map<String, dynamic>>[];
 
-    questions = (subjectData ?? [
-      {
-        'question': 'ยังไม่มีข้อสอบสำหรับวิชานี้',
-        'answers': ['กรุณาเลือกวิชาใหม่', '-', '-', '-'],
-        'correct': 0,
-        'explanation': 'กรุณาตรวจสอบระดับชั้นและวิชา',
+    for (final q in [...widget.extraQuestions, ...builtIn]) {
+      final key = (q['question'] as String).trim();
+      if (seen.add(key)) {
+        merged.add({
+          'question': q['question'],
+          'answers': List<String>.from(q['answers'] as List),
+          'correct': q['correct'],
+          'explanation': q['explanation'],
+        });
       }
-    ]).map((q) => Map<String, dynamic>.from(q)).toList();
+    }
 
-    questions.shuffle(Random());
+    if (merged.isEmpty) {
+      merged.add(_q(
+        'ยังไม่มีข้อสอบสำหรับวิชานี้',
+        ['กรุณาเลือกวิชาใหม่', '-', '-', '-'],
+        0,
+        'กรุณาตรวจสอบระดับชั้นและวิชา',
+      ));
+    }
+
+    merged.shuffle(Random());
+    questions = merged;
   }
 
   void startTimer() {
@@ -349,14 +231,10 @@ class _QuizPageState extends State<QuizPage> {
 
       if (remainingSeconds <= 1) {
         t.cancel();
-        setState(() {
-          remainingSeconds = 0;
-          finished = true;
-        });
+        setState(() => remainingSeconds = 0);
+        finishQuiz();
       } else {
-        setState(() {
-          remainingSeconds--;
-        });
+        setState(() => remainingSeconds--);
       }
     });
   }
@@ -401,7 +279,20 @@ class _QuizPageState extends State<QuizPage> {
 
   void finishQuiz() {
     timer?.cancel();
-    setState(() => finished = true);
+    if (!_reported) {
+      _reported = true;
+      final cb = widget.onFinish;
+      if (cb != null) {
+        unawaited(cb({
+          'level': widget.level,
+          'subject': widget.subject,
+          'score': score,
+          'total': questions.length,
+          'date': DateTime.now().toIso8601String(),
+        }));
+      }
+    }
+    if (mounted) setState(() => finished = true);
   }
 
   void restartQuiz() {
@@ -410,10 +301,11 @@ class _QuizPageState extends State<QuizPage> {
     setState(() {
       currentQuestion = 0;
       score = 0;
-      remainingSeconds = 1200;
+      remainingSeconds = _totalSeconds;
       selectedAnswer = null;
       answered = false;
       finished = false;
+      _reported = false;
       loadQuestions();
     });
 
@@ -476,11 +368,8 @@ class _QuizPageState extends State<QuizPage> {
           ),
           const SizedBox(height: 15),
           Text(
-            q['question'],
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+            q['question'] as String,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 20),
           ...List.generate(answers.length, (index) {
@@ -488,7 +377,6 @@ class _QuizPageState extends State<QuizPage> {
             final isSelected = selectedAnswer == index;
 
             Color cardColor = Colors.white;
-
             if (answered && isCorrect) {
               cardColor = Colors.green.shade100;
             } else if (answered && isSelected) {
@@ -523,15 +411,14 @@ class _QuizPageState extends State<QuizPage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: selectedAnswer == correct
-                          ? Colors.green
-                          : Colors.red,
+                      color:
+                          selectedAnswer == correct ? Colors.green : Colors.red,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text('เฉลย: ${answers[correct]}'),
                   const SizedBox(height: 5),
-                  Text(q['explanation']),
+                  Text(q['explanation'] as String),
                 ],
               ),
             ),
@@ -578,10 +465,7 @@ class _QuizPageState extends State<QuizPage> {
               const SizedBox(height: 20),
               const Text(
                 'ทำข้อสอบเสร็จแล้ว!',
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               Text('${widget.level} • ${widget.subject}'),
@@ -594,10 +478,7 @@ class _QuizPageState extends State<QuizPage> {
                   color: Colors.blue,
                 ),
               ),
-              Text(
-                'คะแนน $percentage%',
-                style: const TextStyle(fontSize: 20),
-              ),
+              Text('คะแนน $percentage%', style: const TextStyle(fontSize: 20)),
               const SizedBox(height: 15),
               Text(
                 percentage >= 80
@@ -605,10 +486,7 @@ class _QuizPageState extends State<QuizPage> {
                     : percentage >= 50
                         ? 'ทำได้ดี! ฝึกฝนต่อไป'
                         : 'ลองทบทวนบทเรียนอีกครั้งนะ',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 30),
               SizedBox(

@@ -13,16 +13,11 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Create Android platform files
-        run: flutter create . --platforms=android --project-name=onet_tutor
-      - name: Install dependencies
-        run: flutter pub get
-      - name: Analyze
-        run: flutter analyze || true
-      - name: Build release APK
-        run: flutter build apk --release
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - run: flutter create . --platforms=android --project-name=onet_tutor
+      - run: flutter pub get
+      - run: flutter analyze || true
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
         with:
           name: onet-tutor-release
           path: build/app/outputs/flutter-apk/app-release.apk

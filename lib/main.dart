@@ -1,5 +1,6 @@
-import 'quiz_page.dart';
+
 import 'package:flutter/material.dart';
+import 'quiz_page.dart';
 
 void main() {
   runApp(const ONETutorApp());
@@ -15,160 +16,169 @@ class ONETutorApp extends StatelessWidget {
       title: 'ONET Tutor',
       theme: ThemeData(
         useMaterial3: true,
-        colorSchemeSeed: const Color(0xFF2563EB),
-        scaffoldBackgroundColor: const Color(0xFFF4F7FC),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF536DFE),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF5F7FF),
       ),
       home: const HomePage(),
     );
   }
 }
 
+// ===============================
+// HOME PAGE
+// ===============================
+
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
-
-  final List<Map<String, dynamic>> levels = const [
-    {'name': 'ป.6', 'desc': 'เตรียมสอบ O-NET ประถมศึกษา', 'icon': Icons.school},
-    {'name': 'ม.3', 'desc': 'เตรียมสอบ O-NET มัธยมต้น', 'icon': Icons.menu_book},
-    {'name': 'ม.6', 'desc': 'เตรียมสอบ O-NET มัธยมปลาย', 'icon': Icons.cast_for_education},
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'ONET Tutor 📚',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
         backgroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle),
-            onPressed: () {},
+        elevation: 0,
+        title: const Text(
+          'ONET Tutor',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: Color(0xFF536DFE),
+            fontSize: 24,
           ),
-        ],
+        ),
+        centerTitle: false,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF2563EB), Color(0xFF60A5FA)],
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF536DFE),
+                    Color(0xFF7C4DFF),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(24),
               ),
-              borderRadius: BorderRadius.circular(22),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'พร้อมสอบ O-NET หรือยัง?',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 23,
-                    fontWeight: FontWeight.bold,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ยินดีต้อนรับสู่',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 16,
+                    ),
                   ),
-                ),
-                SizedBox(height: 10),
-                Text(
-                  'ฝึกฝนทุกวัน เพิ่มความมั่นใจในทุกสนามสอบ',
-                  style: TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 25),
-          const Text(
-            'เลือกระดับชั้นของคุณ',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          ...levels.map((level) => Card(
-                color: Colors.white,
-                elevation: 1,
-                margin: const EdgeInsets.only(bottom: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(14),
-                  leading: CircleAvatar(
-                    backgroundColor: const Color(0xFFDBEAFE),
-                    child: Icon(level['icon'], color: Colors.blue),
-                  ),
-                  title: Text(
-                    level['name'],
-                    style: const TextStyle(
-                      fontSize: 19,
+                  SizedBox(height: 8),
+                  Text(
+                    'ONET Tutor',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  subtitle: Text(level['desc']),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SubjectPage(
-                          level: level['name'],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              )),
-          const SizedBox(height: 20),
-          const Text(
-            'สิ่งที่คุณจะได้รับ',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          const Row(
-            children: [
-              Expanded(child: FeatureCard(
-                icon: Icons.quiz,
-                title: 'ข้อสอบ',
-                subtitle: 'ฝึกทำโจทย์',
-              )),
-              SizedBox(width: 10),
-              Expanded(child: FeatureCard(
-                icon: Icons.analytics,
-                title: 'คะแนน',
-                subtitle: 'ดูพัฒนาการ',
-              )),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
+                  SizedBox(height: 10),
+                  Text(
+                    'เตรียมความพร้อมก่อนสอบ O-NET\nเรียนรู้ ฝึกฝน และพัฒนาคะแนนของคุณ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      height: 1.5,
+                    ),
+                  ),
+                  SizedBox(height: 15),
+                  Icon(
+                    Icons.school_rounded,
+                    color: Colors.white,
+                    size: 55,
+                  ),
+                ],
+              ),
+            ),
 
-class FeatureCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
+            const SizedBox(height: 30),
 
-  const FeatureCard({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
+            const Text(
+              'เลือกระดับชั้นของคุณ',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
 
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Icon(icon, size: 32, color: Colors.blue),
             const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(subtitle, style: const TextStyle(fontSize: 12)),
+
+            const Text(
+              'เลือกชั้นเรียนเพื่อเริ่มต้นติวสอบ',
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: 14,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            FeatureCard(
+              title: 'ประถมศึกษาปีที่ 6',
+              subtitle: 'เตรียมสอบ O-NET ป.6',
+              icon: Icons.menu_book_rounded,
+              color: const Color(0xFF42A5F5),
+              level: 'ป.6',
+            ),
+
+            FeatureCard(
+              title: 'มัธยมศึกษาปีที่ 3',
+              subtitle: 'เตรียมสอบ O-NET ม.3',
+              icon: Icons.school_rounded,
+              color: const Color(0xFF66BB6A),
+              level: 'ม.3',
+            ),
+
+            FeatureCard(
+              title: 'มัธยมศึกษาปีที่ 6',
+              subtitle: 'เตรียมสอบ O-NET ม.6',
+              icon: Icons.workspace_premium_rounded,
+              color: const Color(0xFFFFA726),
+              level: 'ม.6',
+            ),
+
+            const SizedBox(height: 25),
+
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.lightbulb_rounded,
+                    color: Colors.orange,
+                    size: 35,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'เคล็ดลับ: ฝึกทำข้อสอบเป็นประจำ '
+                      'เพื่อเพิ่มความมั่นใจก่อนสอบจริง',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -176,39 +186,255 @@ class FeatureCard extends StatelessWidget {
   }
 }
 
+// ===============================
+// FEATURE CARD
+// ===============================
+
+class FeatureCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+  final String level;
+
+  const FeatureCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+    required this.level,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 15),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => SubjectPage(
+                level: level,
+              ),
+            ),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: 32,
+                ),
+              ),
+
+              const SizedBox(width: 15),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: Colors.grey,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 18,
+                color: Colors.grey,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ===============================
+// SUBJECT PAGE
+// ===============================
+
 class SubjectPage extends StatelessWidget {
   final String level;
 
-  const SubjectPage({super.key, required this.level});
+  const SubjectPage({
+    super.key,
+    required this.level,
+  });
 
-  static const subjects = [
-    'ภาษาไทย',
-    'คณิตศาสตร์',
-    'วิทยาศาสตร์',
-    'ภาษาอังกฤษ',
-    'สังคมศึกษา',
+  static const List<Map<String, dynamic>> subjects = [
+    {
+      'name': 'ภาษาไทย',
+      'icon': Icons.menu_book_rounded,
+      'color': Color(0xFF42A5F5),
+    },
+    {
+      'name': 'คณิตศาสตร์',
+      'icon': Icons.calculate_rounded,
+      'color': Color(0xFF66BB6A),
+    },
+    {
+      'name': 'วิทยาศาสตร์',
+      'icon': Icons.science_rounded,
+      'color': Color(0xFFAB47BC),
+    },
+    {
+      'name': 'ภาษาอังกฤษ',
+      'icon': Icons.language_rounded,
+      'color': Color(0xFFFFA726),
+    },
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('วิชาเรียน $level')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: subjects.map((subject) {
-          return Card(
-            child: ListTile(
-              leading: const Icon(Icons.book, color: Colors.blue),
-              title: Text(subject),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('เตรียมเปิดวิชา $subject')),
-                );
-              },
+      appBar: AppBar(
+        title: Text(
+          'เลือกวิชา $level',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        backgroundColor: Colors.white,
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'ระดับชั้น $level',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          );
-        }).toList(),
+
+            const SizedBox(height: 8),
+
+            const Text(
+              'เลือกวิชาที่ต้องการฝึกฝน',
+              style: TextStyle(
+                color: Colors.grey,
+                fontSize: 15,
+              ),
+            ),
+
+            const SizedBox(height: 25),
+
+            ...subjects.map((subject) {
+              return Container(
+                margin: const EdgeInsets.only(bottom: 15),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => QuizPage(
+                          level: level,
+                          subject: subject['name'] as String,
+                        ),
+                      ),
+                    );
+                  },
+
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 55,
+                          height: 55,
+                          decoration: BoxDecoration(
+                            color: (subject['color'] as Color)
+                                .withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: Icon(
+                            subject['icon'] as IconData,
+                            color: subject['color'] as Color,
+                            size: 30,
+                          ),
+                        ),
+
+                        const SizedBox(width: 15),
+
+                        Expanded(
+                          child: Text(
+                            subject['name'] as String,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+
+                        const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          size: 18,
+                          color: Colors.grey,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
